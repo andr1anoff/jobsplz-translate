@@ -7,6 +7,7 @@
 
 const LETTERS = /[A-Za-zÄÖÜäöüßА-Яа-яЁёІіЇїЄєҐґ]/g;
 const CYR = /[А-Яа-яЁёІіЇїЄєҐґ]/g;
+const ARAB = /(?=\p{L})\p{Script=Arabic}/gu;
 const count = (s, rx) => (s.match(rx) || []).length;
 const plain = (s) => s.replace(/\b(?:https?:\/\/|www\.)\S+|\S+@\S+\.\S+/gi, " ");
 
@@ -23,6 +24,11 @@ export function validate(src, out, lang, { mock = false } = {}) {
     if (share < 0.6) return `cyrillic share ${share.toFixed(2)}`;
     if (lang === "ru" && /[іїєґІЇЄҐ]/.test(O)) return "Ukrainian letters in Russian";
     if (lang === "uk" && /[ыэъЫЭЪ]/.test(O)) return "Russian letters in Ukrainian";
+  }
+  if (lang === "ar" || lang === "fa") {
+    const arab = count(plain(O), ARAB);
+    const share = arab / Math.max(1, arab + count(plain(O), LETTERS));
+    if (share < 0.6) return `arabic-script share ${share.toFixed(2)}`;
   }
   return null;
 }
