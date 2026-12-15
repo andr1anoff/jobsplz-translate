@@ -17,7 +17,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => (
 const LLAMA = process.env.LLAMA_URL || "http://127.0.0.1:8080";
 const MODEL = args.model || "unknown";
 const BUDGET_MS = Number(args["budget-min"] || 300) * 60000;
-const NAMES = { de: "German", en: "English", ru: "Russian", uk: "Ukrainian", ar: "Arabic", fa: "Persian" };
+const NAMES = { de: "German", en: "English", ru: "Russian", uk: "Ukrainian", ar: "Arabic", fa: "Persian", tr: "Turkish" };
 const CHUNK = 8;
 const log = (...m) => console.log(new Date().toISOString().slice(11, 19), ...m);
 
