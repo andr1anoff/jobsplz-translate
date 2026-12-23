@@ -7,10 +7,13 @@ name: Translate
 # Each matrix entry translates one batch file from a private data repository
 # and writes the result back there. Logs carry counts and timings, no text.
 #
+# When every matrix entry has ended, the run leaves an empty file
+# done/<batch>.finished there: whoever reads the results then knows that
+# no more of this batch will come. The run starts nothing else.
+#
 # Secrets: DATA_REPO (owner/name of the data repository), DATA_TOKEN
-# (contents read/write on that repository only), NOTIFY (owner/name/workflow
-# file to start when done), PUBLISH_TOKEN (may start that workflow, nothing
-# else). Repository names live in secrets so the logs never show them.
+# (contents read/write on that repository only). Repository names live in
+# secrets so the logs never show them.
 
 run-name: Translate ${{ inputs.batch }}
 
@@ -102,25 +105,26 @@ jobs:
           for i in 1 2 3 4 5 6; do git pull -q --rebase >/dev/null 2>&1 && git push -q >/dev/null 2>&1 && exit 0; sleep $((RANDOM % 10 + 5)); done
           exit 1
 
-  notify:
+  finish:
     needs: translate
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Start publishing in the calling repository
-        env:
-          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
-          NOTIFY: ${{ secrets.NOTIFY }}
+      - name: Fetch the data repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.DATA_REPO }}
+          token: ${{ secrets.DATA_TOKEN }}
+          sparse-checkout: |
+            done
+
+      - name: Mark the batch as finished
         run: |
-          # A pasted secret may carry a trailing newline; parts of NOTIFY are
-          # masked too, and the API's own messages never reach the log.
-          export GH_TOKEN="$(printf %s "$PUBLISH_TOKEN" | tr -d '[:space:]')"
-          N="$(printf %s "$NOTIFY" | tr -d '[:space:]')"
-          REPO="${N%/*}"; FILE="${N##*/}"
-          echo "::add-mask::${REPO}"; echo "::add-mask::${REPO#*/}"; echo "::add-mask::${FILE}"
-          if gh api -X POST "repos/${REPO}/actions/workflows/${FILE}/dispatches" \
-              -f ref=main -f "inputs[batch]=${{ inputs.batch }}" > /dev/null 2>&1; then
-            echo "done, next step started"
-          else
-            echo "could not start the next step"; exit 1
-          fi
+          # What is missing from done/ by now was lost with its machine.
+          mkdir -p done
+          : > "done/${{ inputs.batch }}.finished"
+          git config user.name "Ivan Andrianov"
+          git config user.email "59061121+andr1anoff@users.noreply.github.com"
+          git add done && git commit -q -m "finished ${{ inputs.batch }}"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase >/dev/null 2>&1 && git push -q >/dev/null 2>&1 && exit 0; sleep $((RANDOM % 10 + 5)); done
+          exit 1
